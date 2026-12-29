@@ -9,6 +9,13 @@ export const CONFIG = {
     overchargeGain: 30,
     levelBonus: 35,
   },
+  levels: [
+    { level: 1, name: "Ignition Chamber", locks: 6, spawnInterval: 0.48, maxParticles: 24, pulseCostMult: 1.0 },
+    { level: 2, name: "Harmonic Ring", locks: 9, spawnInterval: 0.40, maxParticles: 30, pulseCostMult: 1.15 },
+    { level: 3, name: "Flux Cascade", locks: 12, spawnInterval: 0.34, maxParticles: 36, pulseCostMult: 1.3 },
+    { level: 4, name: "Decay Threshold", locks: 15, spawnInterval: 0.28, maxParticles: 42, pulseCostMult: 1.45 },
+    { level: 5, name: "Critical Containment", locks: 18, spawnInterval: 0.24, maxParticles: 48, pulseCostMult: 1.6 },
+  ],
   containmentRings: [
     { radiusFactor: 0.16, nodes: 3 },
     { radiusFactor: 0.28, nodes: 6 },

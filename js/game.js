@@ -164,11 +164,18 @@ export class Game {
     this.state.selectedRing = ((nextIndex % count) + count) % count;
   }
 
+  getCurrentLevelConfig() {
+    const idx = Math.min(CONFIG.levels.length - 1, Math.max(0, this.state.level - 1));
+    return CONFIG.levels[idx];
+  }
+
   pulseActiveRing() {
     const ring = this.state.rings[this.state.selectedRing];
-    if (!ring || this.state.energy < CONFIG.energy.pulseCost) return;
+    const levelCfg = this.getCurrentLevelConfig();
+    const pulseCost = Math.round(CONFIG.energy.pulseCost * levelCfg.pulseCostMult);
+    if (!ring || this.state.energy < pulseCost) return;
 
-    this.state.energy = Math.max(0, this.state.energy - CONFIG.energy.pulseCost);
+    this.state.energy = Math.max(0, this.state.energy - pulseCost);
     // Drive the magnetic plunger outward/inward
     ring.plungerVelocity = 11.5;
 
@@ -202,8 +209,9 @@ export class Game {
       if (this.state.locksCompleted >= this.state.locksTotal) {
         this.state.level += 1;
         this.state.locksCompleted = 0;
-        this.state.locksTotal = Math.min(18, 6 + (this.state.level - 1) * 3);
-        this.state.energy = Math.min(100, this.state.energy + 35);
+        const nextLevelCfg = this.getCurrentLevelConfig();
+        this.state.locksTotal = nextLevelCfg.locks;
+        this.state.energy = Math.min(CONFIG.energy.max, this.state.energy + CONFIG.energy.levelBonus);
         this.state.isotopes += 2;
         this.state.rings.forEach((r) => {
           r.lockedNodes.fill(false);
@@ -389,8 +397,9 @@ export class Game {
 
     // Spawn and update radioactive particles with decaying trails
     this.state.particleSpawnTimer += dt;
-    const maxParticles = this.state.screen === "playing" ? 28 : 14;
-    if (this.state.particleSpawnTimer >= 0.42 && this.state.particles.length < maxParticles) {
+    const levelCfg = this.getCurrentLevelConfig();
+    const maxParticles = this.state.screen === "playing" ? levelCfg.maxParticles : 14;
+    if (this.state.particleSpawnTimer >= levelCfg.spawnInterval && this.state.particles.length < maxParticles) {
       this.state.particleSpawnTimer = 0;
       const angle = Math.random() * Math.PI * 2;
       this.state.particles.push({
