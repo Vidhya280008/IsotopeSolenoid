@@ -166,9 +166,9 @@ export class Game {
 
   pulseActiveRing() {
     const ring = this.state.rings[this.state.selectedRing];
-    if (!ring || this.state.energy < 8) return;
+    if (!ring || this.state.energy < CONFIG.energy.pulseCost) return;
 
-    this.state.energy = Math.max(0, this.state.energy - 8);
+    this.state.energy = Math.max(0, this.state.energy - CONFIG.energy.pulseCost);
     // Drive the magnetic plunger outward/inward
     ring.plungerVelocity = 11.5;
 
@@ -270,6 +270,12 @@ export class Game {
 
   toggleFriction() {
     const { HIGH, ZERO } = CONFIG.frictionStates;
+    if (this.state.screen === "playing" && this.state.energy < CONFIG.energy.frictionShiftCost) {
+      return;
+    }
+    if (this.state.screen === "playing") {
+      this.state.energy = Math.max(0, this.state.energy - CONFIG.energy.frictionShiftCost);
+    }
     const enteringZero = this.state.frictionState === HIGH;
     this.state.frictionState = enteringZero ? ZERO : HIGH;
 
