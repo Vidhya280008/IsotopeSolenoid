@@ -9,6 +9,13 @@ function init() {
   const hudElements = {
     friction: document.getElementById("hud-friction"),
     fps: document.getElementById("hud-fps"),
+    score: document.getElementById("dash-score"),
+    combo: document.getElementById("dash-combo"),
+    energyText: document.getElementById("dash-energy-text"),
+    energyBar: document.getElementById("dash-energy-bar"),
+    level: document.getElementById("dash-level"),
+    progressText: document.getElementById("dash-progress-text"),
+    progressBar: document.getElementById("dash-progress-bar"),
   };
 
   const uiElements = {

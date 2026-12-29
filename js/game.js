@@ -14,6 +14,12 @@ export class Game {
       frictionState: CONFIG.frictionStates.HIGH,
       sfxEnabled: true,
       reducedMotion: false,
+      score: 0,
+      combo: 1,
+      energy: 100,
+      level: 1,
+      locksCompleted: 0,
+      locksTotal: 6,
       fps: 0,
     };
 
@@ -130,6 +136,28 @@ export class Game {
     }
     if (this.hud.fps) {
       this.hud.fps.textContent = String(this.state.fps);
+    }
+    if (this.hud.score) {
+      this.hud.score.textContent = String(this.state.score).padStart(6, "0");
+    }
+    if (this.hud.combo) {
+      this.hud.combo.textContent = `x${this.state.combo}`;
+    }
+    if (this.hud.energyText) {
+      this.hud.energyText.textContent = `${Math.round(this.state.energy)}%`;
+    }
+    if (this.hud.energyBar) {
+      this.hud.energyBar.style.width = `${Math.max(0, Math.min(100, this.state.energy))}%`;
+    }
+    if (this.hud.level) {
+      this.hud.level.textContent = String(this.state.level).padStart(2, "0");
+    }
+    if (this.hud.progressText) {
+      this.hud.progressText.textContent = `${this.state.locksCompleted} / ${this.state.locksTotal}`;
+    }
+    if (this.hud.progressBar) {
+      const pct = this.state.locksTotal > 0 ? (this.state.locksCompleted / this.state.locksTotal) * 100 : 0;
+      this.hud.progressBar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
     }
   }
 
