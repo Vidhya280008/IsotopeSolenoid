@@ -1,5 +1,6 @@
 export const CONFIG = {
   maxDeltaSeconds: 0.05,
+  halfLifeSeconds: 30,
   containmentRings: [
     { radiusFactor: 0.16, nodes: 3 },
     { radiusFactor: 0.28, nodes: 6 },

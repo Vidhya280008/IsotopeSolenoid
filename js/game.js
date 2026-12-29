@@ -1,6 +1,11 @@
 import { CONFIG } from "./config.js";
 import { Renderer } from "./renderer.js";
 
+function calculateDecayRatio(age, halfLife) {
+  if (halfLife <= 0) return 0;
+  return Math.pow(0.5, age / halfLife);
+}
+
 function createInitialRings() {
   return CONFIG.containmentRings.map((ring, idx) => ({
     index: idx,
@@ -308,7 +313,8 @@ export class Game {
       this.hud.combo.textContent = `x${this.state.combo}`;
     }
     if (this.hud.energyText) {
-      this.hud.energyText.textContent = `${Math.round(this.state.energy)}%`;
+      const decayPct = Math.round(calculateDecayRatio(this.state.elapsed, CONFIG.halfLifeSeconds) * 100);
+      this.hud.energyText.textContent = `${Math.round(this.state.energy)}% · t½ ${decayPct}%`;
     }
     if (this.hud.energyBar) {
       this.hud.energyBar.style.width = `${Math.max(0, Math.min(100, this.state.energy))}%`;
@@ -423,6 +429,7 @@ export class Game {
         pt.radialSpeed = Math.abs(pt.radialSpeed) * 0.9;
       }
       pt.life += dt;
+      pt.decay = calculateDecayRatio(pt.life, pt.maxLife * 0.5);
     });
     this.state.particles = this.state.particles.filter((pt) => pt.life < pt.maxLife);
 
