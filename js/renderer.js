@@ -27,61 +27,52 @@ export class Renderer {
     const cx = width / 2;
     const cy = height / 2;
     const baseRadius = Math.min(width, height);
+    const accent = isHigh ? CONFIG.colors.nodeHigh : CONFIG.colors.nodeZero;
+    const accentSoft = isHigh ? "rgba(255, 107, 0, 0.16)" : "rgba(0, 245, 255, 0.18)";
 
-    // Clear background
-    ctx.fillStyle = CONFIG.colors.background;
-    ctx.fillRect(0, 0, width, height);
+    // 1. Deep cyclotron chamber background
+    this.drawBackground(cx, cy, baseRadius, isHigh);
 
-    // Subtle background grid reflecting friction state
+    // 2. Laboratory environment grid & sector lines
     this.drawGrid(isHigh ? CONFIG.colors.gridHigh : CONFIG.colors.gridZero);
+    this.drawLabChamber(cx, cy, baseRadius, accent, accentSoft);
 
-    // Cyclotron core glow
-    const pulse = 1 + Math.sin(state.elapsed * 3) * 0.08;
-    const coreRadius = baseRadius * 0.045 * pulse;
+    // 3. Expanding magnetic field wave
+    const waveProgress = (state.elapsed * 0.45) % 1;
     ctx.save();
     ctx.beginPath();
-    ctx.arc(cx, cy, coreRadius, 0, Math.PI * 2);
-    ctx.fillStyle = isHigh ? "rgba(245, 158, 11, 0.2)" : "rgba(34, 211, 238, 0.25)";
-    ctx.fill();
+    ctx.arc(cx, cy, baseRadius * (0.05 + waveProgress * 0.42), 0, Math.PI * 2);
+    ctx.strokeStyle = isHigh
+      ? `rgba(255, 107, 0, ${(1 - waveProgress) * 0.28})`
+      : `rgba(0, 245, 255, ${(1 - waveProgress) * 0.32})`;
     ctx.lineWidth = 2;
-    ctx.strokeStyle = isHigh ? CONFIG.colors.nodeHigh : CONFIG.colors.nodeZero;
     ctx.stroke();
     ctx.restore();
 
-    // Containment rings and solenoid nodes
-    const ringColor = isHigh ? CONFIG.colors.ringHigh : CONFIG.colors.ringZero;
-    const nodeStroke = isHigh ? CONFIG.colors.nodeHigh : CONFIG.colors.nodeZero;
-    const speedMult = isHigh ? 0.22 : 0.65;
+    // 4. Cyclotron core glow & diamond emitter
+    this.drawCore(cx, cy, baseRadius, state.elapsed, isHigh, accent);
 
-    CONFIG.containmentRings.forEach((ring, ringIdx) => {
-      const r = baseRadius * ring.radiusFactor;
+    // 5. Dual-rail containment rings & coil-wrapped solenoid units
+    this.drawContainmentRings(cx, cy, baseRadius, state.elapsed, isHigh, accent);
 
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash(isHigh ? [6, 6] : []);
-      ctx.strokeStyle = ringColor;
-      ctx.stroke();
-      ctx.restore();
+    // 6. Laboratory viewport corner brackets
+    this.drawCornerBrackets(accentSoft);
+  }
 
-      const direction = ringIdx % 2 === 0 ? 1 : -1;
-      const baseAngle = state.elapsed * speedMult * direction;
-
-      for (let i = 0; i < ring.nodes; i += 1) {
-        const angle = baseAngle + (i * Math.PI * 2) / ring.nodes;
-        const nx = cx + Math.cos(angle) * r;
-        const ny = cy + Math.sin(angle) * r;
-
-        ctx.beginPath();
-        ctx.arc(nx, ny, CONFIG.solenoidNodeRadius, 0, Math.PI * 2);
-        ctx.fillStyle = CONFIG.colors.nodeFill;
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = nodeStroke;
-        ctx.stroke();
-      }
-    });
+  drawBackground(cx, cy, baseRadius, isHigh) {
+    const { ctx, width, height } = this;
+    const bg = ctx.createRadialGradient(cx, cy, baseRadius * 0.04, cx, cy, Math.max(width, height) * 0.72);
+    if (isHigh) {
+      bg.addColorStop(0, "rgba(255, 107, 0, 0.14)");
+      bg.addColorStop(0.35, "rgba(18, 16, 40, 0.96)");
+      bg.addColorStop(1, CONFIG.colors.background);
+    } else {
+      bg.addColorStop(0, "rgba(0, 245, 255, 0.15)");
+      bg.addColorStop(0.35, "rgba(10, 22, 48, 0.96)");
+      bg.addColorStop(1, CONFIG.colors.background);
+    }
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
   }
 
   drawGrid(color) {
@@ -99,6 +90,164 @@ export class Renderer {
       ctx.moveTo(0, y);
       ctx.lineTo(width, y);
     }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawLabChamber(cx, cy, baseRadius, accent, accentSoft) {
+    const { ctx } = this;
+    const outerWall = baseRadius * 0.46;
+
+    // 6 radial sector dividers
+    ctx.save();
+    ctx.strokeStyle = "rgba(124, 58, 237, 0.16)";
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 6; i += 1) {
+      const a = (i * Math.PI) / 3;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * baseRadius * 0.08, cy + Math.sin(a) * baseRadius * 0.08);
+      ctx.lineTo(cx + Math.cos(a) * outerWall, cy + Math.sin(a) * outerWall);
+      ctx.stroke();
+    }
+
+    // Outer containment wall ring
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerWall, 0, Math.PI * 2);
+    ctx.strokeStyle = accentSoft;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Calibration bulkhead tick marks around the chamber wall
+    const ticks = 48;
+    for (let i = 0; i < ticks; i += 1) {
+      const a = (i * Math.PI * 2) / ticks;
+      const isMajor = i % 4 === 0;
+      const inner = outerWall - (isMajor ? 10 : 5);
+      const outer = outerWall + (isMajor ? 6 : 2);
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
+      ctx.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer);
+      ctx.strokeStyle = isMajor ? accent : "rgba(132, 152, 186, 0.28)";
+      ctx.lineWidth = isMajor ? 2 : 1;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  drawCore(cx, cy, baseRadius, elapsed, isHigh, accent) {
+    const { ctx } = this;
+    const pulse = 1 + Math.sin(elapsed * 3.2) * 0.09;
+    const coreR = baseRadius * 0.048 * pulse;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+    ctx.fillStyle = isHigh ? "rgba(255, 107, 0, 0.22)" : "rgba(0, 245, 255, 0.24)";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = accent;
+    ctx.stroke();
+
+    // Rotating inner diamond emitter
+    ctx.translate(cx, cy);
+    ctx.rotate(elapsed * (isHigh ? 0.5 : 1.4));
+    const d = baseRadius * 0.022;
+    ctx.beginPath();
+    ctx.moveTo(0, -d);
+    ctx.lineTo(d, 0);
+    ctx.lineTo(0, d);
+    ctx.lineTo(-d, 0);
+    ctx.closePath();
+    ctx.fillStyle = CONFIG.colors.nodeFill;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#ffffff";
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawContainmentRings(cx, cy, baseRadius, elapsed, isHigh, accent) {
+    const { ctx } = this;
+    const ringColor = isHigh ? CONFIG.colors.ringHigh : CONFIG.colors.ringZero;
+    const speedMult = isHigh ? 0.22 : 0.65;
+
+    CONFIG.containmentRings.forEach((ring, ringIdx) => {
+      const r = baseRadius * ring.radiusFactor;
+
+      // Dual-rail containment track
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 4, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(124, 58, 237, 0.28)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash(isHigh ? [7, 6] : []);
+      ctx.strokeStyle = ringColor;
+      ctx.stroke();
+      ctx.restore();
+
+      const direction = ringIdx % 2 === 0 ? 1 : -1;
+      const baseAngle = elapsed * speedMult * direction;
+
+      for (let i = 0; i < ring.nodes; i += 1) {
+        const angle = baseAngle + (i * Math.PI * 2) / ring.nodes;
+        const nx = cx + Math.cos(angle) * r;
+        const ny = cy + Math.sin(angle) * r;
+
+        ctx.save();
+        ctx.translate(nx, ny);
+        ctx.rotate(angle);
+
+        // Solenoid outer coil housing
+        const nr = CONFIG.solenoidNodeRadius;
+        ctx.beginPath();
+        ctx.arc(0, 0, nr, 0, Math.PI * 2);
+        ctx.fillStyle = CONFIG.colors.nodeFill;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = accent;
+        ctx.stroke();
+
+        // Inner coil bands
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-nr * 0.45, -nr * 0.5);
+        ctx.lineTo(-nr * 0.45, nr * 0.5);
+        ctx.moveTo(nr * 0.45, -nr * 0.5);
+        ctx.lineTo(nr * 0.45, nr * 0.5);
+        ctx.stroke();
+
+        // Plunger core dot
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.8, 0, Math.PI * 2);
+        ctx.fillStyle = accent;
+        ctx.fill();
+        ctx.restore();
+      }
+    });
+  }
+
+  drawCornerBrackets(color) {
+    const { ctx, width, height } = this;
+    const m = 18;
+    const len = 26;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    // Top-left
+    ctx.moveTo(m, m + len); ctx.lineTo(m, m); ctx.lineTo(m + len, m);
+    // Top-right
+    ctx.moveTo(width - m - len, m); ctx.lineTo(width - m, m); ctx.lineTo(width - m, m + len);
+    // Bottom-left
+    ctx.moveTo(m, height - m - len); ctx.lineTo(m, height - m); ctx.lineTo(m + len, height - m);
+    // Bottom-right
+    ctx.moveTo(width - m - len, height - m); ctx.lineTo(width - m, height - m); ctx.lineTo(width - m, height - m - len);
     ctx.stroke();
     ctx.restore();
   }
