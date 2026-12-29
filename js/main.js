@@ -11,7 +11,18 @@ function init() {
     fps: document.getElementById("hud-fps"),
   };
 
-  const game = new Game(canvas, hudElements);
+  const uiElements = {
+    mainMenu: document.getElementById("main-menu"),
+    settingsPanel: document.getElementById("settings-panel"),
+    btnPlay: document.getElementById("btn-play"),
+    btnSettings: document.getElementById("btn-settings"),
+    btnSettingsClose: document.getElementById("btn-settings-close"),
+    settingFriction: document.getElementById("setting-friction"),
+    settingSfx: document.getElementById("setting-sfx"),
+    settingMotion: document.getElementById("setting-motion"),
+  };
+
+  const game = new Game(canvas, hudElements, uiElements);
   game.start();
 }
 

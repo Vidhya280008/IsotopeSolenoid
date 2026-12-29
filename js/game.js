@@ -2,14 +2,18 @@ import { CONFIG } from "./config.js";
 import { Renderer } from "./renderer.js";
 
 export class Game {
-  constructor(canvas, hudElements) {
+  constructor(canvas, hudElements, uiElements = {}) {
     this.renderer = new Renderer(canvas);
     this.hud = hudElements;
+    this.ui = uiElements;
 
     this.state = {
       running: false,
+      screen: "menu", // "menu" | "playing" | "settings"
       elapsed: 0,
       frictionState: CONFIG.frictionStates.HIGH,
+      sfxEnabled: true,
+      reducedMotion: false,
       fps: 0,
     };
 
@@ -20,6 +24,17 @@ export class Game {
 
     this.handleResize = () => this.renderer.resize();
     this.handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        if (this.state.screen === "settings") {
+          this.showScreen("menu");
+        } else if (this.state.screen === "playing") {
+          this.showScreen("menu");
+        }
+        return;
+      }
+
+      if (this.state.screen !== "playing") return;
+
       const key = event.key.toLowerCase();
       if (key === "f" || event.code === "Space") {
         event.preventDefault();
@@ -36,9 +51,56 @@ export class Game {
     window.addEventListener("resize", this.handleResize);
     window.addEventListener("keydown", this.handleKeyDown);
 
+    this.bindUi();
+    this.showScreen("menu");
     this.updateHud();
     this.lastTime = performance.now();
     this.rafId = requestAnimationFrame((now) => this.loop(now));
+  }
+
+  bindUi() {
+    if (this.ui.btnPlay) {
+      this.ui.btnPlay.addEventListener("click", () => {
+        this.state.elapsed = 0;
+        this.showScreen("playing");
+      });
+    }
+    if (this.ui.btnSettings) {
+      this.ui.btnSettings.addEventListener("click", () => this.showScreen("settings"));
+    }
+    if (this.ui.btnSettingsClose) {
+      this.ui.btnSettingsClose.addEventListener("click", () => this.showScreen("menu"));
+    }
+    if (this.ui.settingFriction) {
+      this.ui.settingFriction.value = this.state.frictionState;
+      this.ui.settingFriction.addEventListener("change", (e) => {
+        this.state.frictionState = e.target.value;
+        this.updateHud();
+      });
+    }
+    if (this.ui.settingSfx) {
+      this.ui.settingSfx.checked = this.state.sfxEnabled;
+      this.ui.settingSfx.addEventListener("change", (e) => {
+        this.state.sfxEnabled = e.target.checked;
+      });
+    }
+    if (this.ui.settingMotion) {
+      this.ui.settingMotion.checked = this.state.reducedMotion;
+      this.ui.settingMotion.addEventListener("change", (e) => {
+        this.state.reducedMotion = e.target.checked;
+      });
+    }
+  }
+
+  showScreen(screen) {
+    this.state.screen = screen;
+    if (this.ui.mainMenu) {
+      this.ui.mainMenu.classList.toggle("hidden", screen !== "menu");
+    }
+    if (this.ui.settingsPanel) {
+      this.ui.settingsPanel.classList.toggle("hidden", screen !== "settings");
+    }
+    this.updateHud();
   }
 
   stop() {
@@ -54,6 +116,9 @@ export class Game {
   toggleFriction() {
     const { HIGH, ZERO } = CONFIG.frictionStates;
     this.state.frictionState = this.state.frictionState === HIGH ? ZERO : HIGH;
+    if (this.ui.settingFriction) {
+      this.ui.settingFriction.value = this.state.frictionState;
+    }
     this.updateHud();
   }
 
@@ -69,7 +134,9 @@ export class Game {
   }
 
   update(dt) {
-    this.state.elapsed += dt;
+    const motionScale = this.state.reducedMotion ? 0.25 : 1;
+    this.state.elapsed += dt * motionScale;
+
     this.fpsFrames += 1;
     this.fpsTimer += dt;
     if (this.fpsTimer >= 0.5) {

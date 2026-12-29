@@ -19,7 +19,7 @@
       <div class="brand">
         <img src="assets/logo.svg" alt="IsotopeSolenoid Logo" class="brand-logo" />
         <div class="brand-text">
-          <h1 class="brand-title">ISOTOPE<span>SOLENOID</span></h1>
+          <span class="brand-title">ISOTOPE<span>SOLENOID</span></span>
           <span class="brand-tagline">CYCLOTRON CONTAINMENT</span>
         </div>
       </div>
@@ -27,7 +27,7 @@
       <div class="hud-stats">
         <div class="hud-group">
           <span class="label">PHASE</span>
-          <span id="hud-phase" class="value">03 — BRANDING</span>
+          <span id="hud-phase" class="value">04 — MAIN MENU</span>
         </div>
         <div class="hud-group">
           <span class="label">FRICTION</span>
@@ -42,11 +42,57 @@
 
     <main class="canvas-wrap">
       <canvas id="game-canvas" aria-label="IsotopeSolenoid game canvas"></canvas>
+
+      <!-- Main Menu Overlay -->
+      <section id="main-menu" class="menu-overlay" aria-label="Main Menu">
+        <div class="menu-card">
+          <img src="assets/logo.svg" alt="IsotopeSolenoid emblem" class="menu-logo" />
+          <h1 class="menu-title">ISOTOPE<span>SOLENOID</span></h1>
+          <p class="menu-subtitle">
+            Pulse magnetic plungers in rhythm across cyclotron rings before decaying trails seal the route.
+          </p>
+
+          <div class="menu-actions">
+            <button id="btn-play" class="btn btn-primary" type="button">PLAY</button>
+            <button id="btn-settings" class="btn btn-secondary" type="button">SETTINGS</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings Overlay -->
+      <section id="settings-panel" class="menu-overlay hidden" aria-label="Settings">
+        <div class="menu-card settings-card">
+          <h2 class="settings-title">SETTINGS</h2>
+
+          <label class="setting-row">
+            <span>Starting Friction</span>
+            <select id="setting-friction">
+              <option value="HIGH-FRICTION">High-Friction</option>
+              <option value="ZERO-FRICTION">Zero-Friction</option>
+            </select>
+          </label>
+
+          <label class="setting-row">
+            <span>Sound Effects</span>
+            <input id="setting-sfx" type="checkbox" checked />
+          </label>
+
+          <label class="setting-row">
+            <span>Reduced Motion</span>
+            <input id="setting-motion" type="checkbox" />
+          </label>
+
+          <div class="menu-actions">
+            <button id="btn-settings-close" class="btn btn-primary" type="button">DONE</button>
+          </div>
+        </div>
+      </section>
     </main>
 
     <footer class="controls-bar">
       <span><kbd>F</kbd> / <kbd>Space</kbd> Toggle Friction State</span>
       <span><kbd>R</kbd> Reset Timer</span>
+      <span><kbd>Esc</kbd> Main Menu</span>
     </footer>
   </div>
 
