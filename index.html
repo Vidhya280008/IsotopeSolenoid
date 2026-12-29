@@ -4,22 +4,39 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>IsotopeSolenoid</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;800&family=Space+Grotesk:wght@400;600&display=swap"
+    rel="stylesheet"
+  />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <div id="app">
     <header class="hud">
-      <div class="hud-group">
-        <span class="label">PHASE</span>
-        <span id="hud-phase" class="value">02 — RENDER ENV</span>
+      <div class="brand">
+        <img src="assets/logo.svg" alt="IsotopeSolenoid Logo" class="brand-logo" />
+        <div class="brand-text">
+          <h1 class="brand-title">ISOTOPE<span>SOLENOID</span></h1>
+          <span class="brand-tagline">CYCLOTRON CONTAINMENT</span>
+        </div>
       </div>
-      <div class="hud-group">
-        <span class="label">FRICTION STATE</span>
-        <span id="hud-friction" class="value state-high">HIGH-FRICTION</span>
-      </div>
-      <div class="hud-group">
-        <span class="label">FPS</span>
-        <span id="hud-fps" class="value">--</span>
+
+      <div class="hud-stats">
+        <div class="hud-group">
+          <span class="label">PHASE</span>
+          <span id="hud-phase" class="value">03 — BRANDING</span>
+        </div>
+        <div class="hud-group">
+          <span class="label">FRICTION</span>
+          <span id="hud-friction" class="value state-high">HIGH-FRICTION</span>
+        </div>
+        <div class="hud-group">
+          <span class="label">FPS</span>
+          <span id="hud-fps" class="value">--</span>
+        </div>
       </div>
     </header>
 
@@ -28,8 +45,8 @@
     </main>
 
     <footer class="controls-bar">
-      <span><strong>F</strong> / <strong>Space</strong>: Toggle Friction State</span>
-      <span><strong>R</strong>: Reset Timer</span>
+      <span><kbd>F</kbd> / <kbd>Space</kbd> Toggle Friction State</span>
+      <span><kbd>R</kbd> Reset Timer</span>
     </footer>
   </div>
 

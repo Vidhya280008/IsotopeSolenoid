@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="IsotopeSolenoid Logo">
+  <defs>
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f5ff" />
+      <stop offset="50%" stop-color="#7c3aed" />
+      <stop offset="100%" stop-color="#ff6b00" />
+    </linearGradient>
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+      <stop offset="45%" stop-color="#00f5ff" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#7c3aed" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Outer containment ring -->
+  <circle cx="32" cy="32" r="28" fill="#050814" stroke="url(#ringGrad)" stroke-width="2.5" />
+
+  <!-- Secondary dashed cyclotron ring -->
+  <circle cx="32" cy="32" r="20" fill="none" stroke="#00f5ff" stroke-width="1.5" stroke-dasharray="6 4" opacity="0.75" />
+
+  <!-- Solenoid coil arcs -->
+  <path d="M18 14 A22 22 0 0 1 46 14" fill="none" stroke="#ff6b00" stroke-width="3" stroke-linecap="round" />
+  <path d="M18 50 A22 22 0 0 0 46 50" fill="none" stroke="#00f5ff" stroke-width="3" stroke-linecap="round" />
+
+  <!-- Solenoid node markers -->
+  <circle cx="32" cy="4" r="3.2" fill="#050814" stroke="#ff6b00" stroke-width="2" />
+  <circle cx="32" cy="60" r="3.2" fill="#050814" stroke="#00f5ff" stroke-width="2" />
+  <circle cx="4" cy="32" r="3.2" fill="#050814" stroke="#7c3aed" stroke-width="2" />
+  <circle cx="60" cy="32" r="3.2" fill="#050814" stroke="#7c3aed" stroke-width="2" />
+
+  <!-- Core energy glow -->
+  <circle cx="32" cy="32" r="11" fill="url(#coreGlow)" />
+  <polygon points="32,23 39,32 32,41 25,32" fill="#050814" stroke="#00f5ff" stroke-width="1.8" />
+  <circle cx="32" cy="32" r="2.6" fill="#ffffff" />
+</svg>
