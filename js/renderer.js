@@ -62,7 +62,7 @@ export class Renderer {
     this.drawPulses(cx, cy, baseRadius, state.pulses || []);
 
     // 7. Radioactive particles & decaying trails
-    this.drawParticles(cx, cy, baseRadius, state.particles || [], isHigh);
+    this.drawParticles(cx, cy, baseRadius, state.particles || [], isHigh, state.elapsed);
 
     // 8. Laboratory viewport corner brackets
     this.drawCornerBrackets(accentSoft);
@@ -301,12 +301,13 @@ export class Renderer {
     });
   }
 
-  drawParticles(cx, cy, baseRadius, particles, isHigh) {
+  drawParticles(cx, cy, baseRadius, particles, isHigh, elapsed = 0) {
     const { ctx } = this;
     const baseColor = isHigh ? "#ff9e44" : "#34f5c5";
-    particles.forEach((pt) => {
+    particles.forEach((pt, idx) => {
       const lifeRatio = 1 - pt.life / pt.maxLife;
       if (lifeRatio <= 0) return;
+      const shimmer = 1 + Math.sin(elapsed * 8 + idx * 1.3) * 0.18;
 
       // Decaying trail
       if (pt.trail.length > 1) {
@@ -335,7 +336,7 @@ export class Renderer {
       ctx.shadowColor = baseColor;
       ctx.shadowBlur = 10;
       ctx.beginPath();
-      ctx.arc(x, y, pt.size, 0, Math.PI * 2);
+      ctx.arc(x, y, pt.size * shimmer, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     });
