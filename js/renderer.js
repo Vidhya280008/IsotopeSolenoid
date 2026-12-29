@@ -55,6 +55,9 @@ export class Renderer {
     // 5. Dual-rail containment rings & coil-wrapped solenoid units
     this.drawContainmentRings(cx, cy, baseRadius, state, isHigh, accent);
 
+    // 5b. Rotating magnetic obstacle arcs (hazard barriers)
+    this.drawObstacles(cx, cy, baseRadius, state.obstacles || []);
+
     // 6. Expanding magnetic plunger pulse waves
     this.drawPulses(cx, cy, baseRadius, state.pulses || []);
 
@@ -262,6 +265,23 @@ export class Renderer {
         ctx.fill();
         ctx.restore();
       }
+    });
+  }
+
+  drawObstacles(cx, cy, baseRadius, obstacles) {
+    const { ctx } = this;
+    obstacles.forEach((o) => {
+      const r = baseRadius * o.radiusFactor;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, o.angle - o.arcWidth, o.angle + o.arcWidth);
+      ctx.strokeStyle = "#ef4444";
+      ctx.shadowColor = "rgba(239, 68, 68, 0.7)";
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.stroke();
+      ctx.restore();
     });
   }
 

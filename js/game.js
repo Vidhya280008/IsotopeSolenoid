@@ -45,6 +45,7 @@ export class Game {
       rings: createInitialRings(),
       pulses: [],
       particles: [],
+      obstacles: [],
       particleSpawnTimer: 0,
       fps: 0,
     };
@@ -155,8 +156,19 @@ export class Game {
     this.state.rings = createInitialRings();
     this.state.pulses = [];
     this.state.particles = [];
+    this.state.obstacles = this.createObstacles();
     this.state.particleSpawnTimer = 0;
     this.updateHud();
+  }
+
+  createObstacles() {
+    return CONFIG.containmentRings.map((ring, idx) => ({
+      ringIndex: idx,
+      radiusFactor: ring.radiusFactor,
+      angle: (idx * Math.PI * 2) / 3 + Math.PI / 4,
+      angularSpeed: (0.4 + idx * 0.14) * (idx % 2 === 0 ? -1 : 1),
+      arcWidth: 0.28,
+    }));
   }
 
   selectRing(nextIndex) {
@@ -221,6 +233,16 @@ export class Game {
       // Bonus pulse recharge if ring is already fully actuated
       this.state.score += 25;
       this.state.energy = Math.min(100, this.state.energy + 4);
+    }
+
+    // Check collision with magnetic obstacle arc on the pulsed ring
+    const obstacle = this.state.obstacles.find((o) => o.ringIndex === ring.index);
+    if (obstacle) {
+      const diff = Math.abs(Math.atan2(Math.sin(ring.angle - obstacle.angle), Math.cos(ring.angle - obstacle.angle)));
+      if (diff < obstacle.arcWidth) {
+        this.state.containment = Math.max(0, this.state.containment - 10);
+        this.state.combo = 1;
+      }
     }
 
     // Clear nearby radioactive particles in the pulsed ring band
@@ -387,6 +409,11 @@ export class Game {
       if (ring.plungerOffset > 1.2) ring.plungerOffset = 1.2;
 
       ring.angle += ring.angularVelocity * scaledDt;
+    });
+
+    // Update magnetic obstacles
+    this.state.obstacles.forEach((o) => {
+      o.angle += o.angularSpeed * scaledDt;
     });
 
     // Update magnetic pulse waves
