@@ -31,6 +31,7 @@ export class Game {
       score: 0,
       combo: 1,
       energy: 100,
+      isotopes: 0,
       level: 1,
       locksCompleted: 0,
       locksTotal: 6,
@@ -74,6 +75,9 @@ export class Game {
       } else if (key === "e" || key === "enter") {
         event.preventDefault();
         this.pulseActiveRing();
+      } else if (key === "q") {
+        event.preventDefault();
+        this.overchargeContainment();
       } else if (key === "r") {
         this.resetRun();
       }
@@ -137,6 +141,7 @@ export class Game {
     this.state.score = 0;
     this.state.combo = 1;
     this.state.energy = 100;
+    this.state.isotopes = 0;
     this.state.level = 1;
     this.state.locksCompleted = 0;
     this.state.locksTotal = 6;
@@ -192,6 +197,7 @@ export class Game {
         this.state.locksCompleted = 0;
         this.state.locksTotal = Math.min(18, 6 + (this.state.level - 1) * 3);
         this.state.energy = Math.min(100, this.state.energy + 35);
+        this.state.isotopes += 2;
         this.state.rings.forEach((r) => {
           r.lockedNodes.fill(false);
         });
@@ -212,8 +218,24 @@ export class Game {
       this.state.score += cleared * 20;
       this.state.energy = Math.min(100, this.state.energy + cleared * 2);
       this.state.containment = Math.min(100, this.state.containment + cleared * 3);
+      this.state.isotopes += cleared;
     }
 
+    this.updateHud();
+  }
+
+  overchargeContainment() {
+    if (this.state.isotopes < 3) return;
+    this.state.isotopes -= 3;
+    this.state.energy = Math.min(100, this.state.energy + 30);
+    this.state.containment = Math.min(100, this.state.containment + 25);
+    this.state.pulses.push({
+      ringIndex: this.state.selectedRing,
+      radiusFactor: this.state.rings[this.state.selectedRing]?.radiusFactor ?? 0.28,
+      life: 0,
+      maxLife: 0.75,
+      color: "#7c3aed",
+    });
     this.updateHud();
   }
 
@@ -268,6 +290,9 @@ export class Game {
     }
     if (this.hud.energyBar) {
       this.hud.energyBar.style.width = `${Math.max(0, Math.min(100, this.state.energy))}%`;
+    }
+    if (this.hud.isotopes) {
+      this.hud.isotopes.textContent = String(this.state.isotopes).padStart(2, "0");
     }
     if (this.hud.level) {
       this.hud.level.textContent = String(this.state.level).padStart(2, "0");

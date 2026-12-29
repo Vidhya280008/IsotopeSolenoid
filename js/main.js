@@ -13,6 +13,7 @@ function init() {
     combo: document.getElementById("dash-combo"),
     energyText: document.getElementById("dash-energy-text"),
     energyBar: document.getElementById("dash-energy-bar"),
+    isotopes: document.getElementById("dash-isotopes"),
     level: document.getElementById("dash-level"),
     progressText: document.getElementById("dash-progress-text"),
     progressBar: document.getElementById("dash-progress-bar"),
