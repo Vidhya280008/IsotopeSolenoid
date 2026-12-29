@@ -1,5 +1,6 @@
 import { CONFIG } from "./config.js";
 import { Renderer } from "./renderer.js";
+import { AudioEngine } from "./audio.js";
 
 function calculateDecayRatio(age, halfLife) {
   if (halfLife <= 0) return 0;
@@ -22,6 +23,7 @@ function createInitialRings() {
 export class Game {
   constructor(canvas, hudElements, uiElements = {}) {
     this.renderer = new Renderer(canvas);
+    this.audio = new AudioEngine();
     this.hud = hudElements;
     this.ui = uiElements;
 
@@ -159,6 +161,7 @@ export class Game {
       this.ui.settingSfx.checked = this.state.sfxEnabled;
       this.ui.settingSfx.addEventListener("change", (e) => {
         this.state.sfxEnabled = e.target.checked;
+        this.audio.setEnabled(this.state.sfxEnabled);
       });
     }
     if (this.ui.settingMotion) {
@@ -215,6 +218,7 @@ export class Game {
     if (!ring || this.state.energy < pulseCost) return;
 
     this.state.energy = Math.max(0, this.state.energy - pulseCost);
+    this.audio.playPulse(this.state.frictionState === CONFIG.frictionStates.HIGH);
     // Drive the magnetic plunger outward/inward
     ring.plungerVelocity = 11.5;
 
@@ -255,6 +259,7 @@ export class Game {
         this.state.rings.forEach((r) => {
           r.lockedNodes.fill(false);
         });
+        this.audio.playLevelUp();
       }
     } else {
       // Bonus pulse recharge if ring is already fully actuated
@@ -269,6 +274,7 @@ export class Game {
       if (diff < obstacle.arcWidth) {
         this.state.containment = Math.max(0, this.state.containment - 10);
         this.state.combo = 1;
+        this.audio.playObstacleHit();
       }
     }
 
@@ -291,6 +297,7 @@ export class Game {
   overchargeContainment() {
     if (this.state.isotopes < 3) return;
     this.state.isotopes -= 3;
+    this.audio.playOvercharge();
     this.state.energy = Math.min(100, this.state.energy + 30);
     this.state.containment = Math.min(100, this.state.containment + 25);
     this.state.pulses.push({
@@ -336,6 +343,7 @@ export class Game {
     }
     const enteringZero = this.state.frictionState === HIGH;
     this.state.frictionState = enteringZero ? ZERO : HIGH;
+    this.audio.playFrictionShift(enteringZero);
 
     // Friction-state transition impulse across rings and particles
     this.state.rings.forEach((ring, idx) => {
