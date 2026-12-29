@@ -58,7 +58,10 @@ export class Renderer {
     // 6. Expanding magnetic plunger pulse waves
     this.drawPulses(cx, cy, baseRadius, state.pulses || []);
 
-    // 7. Laboratory viewport corner brackets
+    // 7. Radioactive particles & decaying trails
+    this.drawParticles(cx, cy, baseRadius, state.particles || [], isHigh);
+
+    // 8. Laboratory viewport corner brackets
     this.drawCornerBrackets(accentSoft);
   }
 
@@ -254,6 +257,46 @@ export class Renderer {
       ctx.globalAlpha = Math.max(0, 1 - t);
       ctx.lineWidth = 4 * (1 - t) + 1;
       ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  drawParticles(cx, cy, baseRadius, particles, isHigh) {
+    const { ctx } = this;
+    const baseColor = isHigh ? "#ff9e44" : "#34f5c5";
+    particles.forEach((pt) => {
+      const lifeRatio = 1 - pt.life / pt.maxLife;
+      if (lifeRatio <= 0) return;
+
+      // Decaying trail
+      if (pt.trail.length > 1) {
+        ctx.save();
+        ctx.beginPath();
+        pt.trail.forEach((node, idx) => {
+          const tx = cx + Math.cos(node.angle) * baseRadius * node.radiusFactor;
+          const ty = cy + Math.sin(node.angle) * baseRadius * node.radiusFactor;
+          if (idx === 0) ctx.moveTo(tx, ty);
+          else ctx.lineTo(tx, ty);
+        });
+        ctx.strokeStyle = baseColor;
+        ctx.globalAlpha = lifeRatio * 0.38;
+        ctx.lineWidth = pt.size * 0.7;
+        ctx.lineCap = "round";
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Glowing radioactive particle core
+      const x = cx + Math.cos(pt.angle) * baseRadius * pt.radiusFactor;
+      const y = cy + Math.sin(pt.angle) * baseRadius * pt.radiusFactor;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, lifeRatio * 1.15);
+      ctx.fillStyle = baseColor;
+      ctx.shadowColor = baseColor;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(x, y, pt.size, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     });
   }

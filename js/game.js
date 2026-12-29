@@ -35,6 +35,8 @@ export class Game {
       selectedRing: 0,
       rings: createInitialRings(),
       pulses: [],
+      particles: [],
+      particleSpawnTimer: 0,
       fps: 0,
     };
 
@@ -138,6 +140,8 @@ export class Game {
     this.state.selectedRing = 0;
     this.state.rings = createInitialRings();
     this.state.pulses = [];
+    this.state.particles = [];
+    this.state.particleSpawnTimer = 0;
     this.updateHud();
   }
 
@@ -183,6 +187,17 @@ export class Game {
       // Bonus pulse recharge if ring is already fully actuated
       this.state.score += 25;
       this.state.energy = Math.min(100, this.state.energy + 4);
+    }
+
+    // Clear nearby radioactive particles in the pulsed ring band
+    const beforeCount = this.state.particles.length;
+    this.state.particles = this.state.particles.filter(
+      (pt) => Math.abs(pt.radiusFactor - ring.radiusFactor) > 0.06
+    );
+    const cleared = beforeCount - this.state.particles.length;
+    if (cleared > 0) {
+      this.state.score += cleared * 20;
+      this.state.energy = Math.min(100, this.state.energy + cleared * 2);
     }
 
     this.updateHud();
@@ -289,6 +304,42 @@ export class Game {
       p.life += dt;
     });
     this.state.pulses = this.state.pulses.filter((p) => p.life < p.maxLife);
+
+    // Spawn and update radioactive particles with decaying trails
+    this.state.particleSpawnTimer += dt;
+    const maxParticles = this.state.screen === "playing" ? 28 : 14;
+    if (this.state.particleSpawnTimer >= 0.42 && this.state.particles.length < maxParticles) {
+      this.state.particleSpawnTimer = 0;
+      const angle = Math.random() * Math.PI * 2;
+      this.state.particles.push({
+        angle,
+        radiusFactor: 0.08 + Math.random() * 0.06,
+        radialSpeed: 0.035 + Math.random() * 0.04,
+        angularSpeed: (0.35 + Math.random() * 0.65) * (Math.random() < 0.5 ? 1 : -1),
+        life: 0,
+        maxLife: 5 + Math.random() * 4,
+        size: 3 + Math.random() * 2.5,
+        trail: [],
+      });
+    }
+
+    const particleSpeedMult = isHigh ? 0.55 : 1.35;
+    this.state.particles.forEach((pt) => {
+      pt.trail.push({ angle: pt.angle, radiusFactor: pt.radiusFactor });
+      if (pt.trail.length > 8) pt.trail.shift();
+
+      pt.angle += pt.angularSpeed * particleSpeedMult * scaledDt;
+      pt.radiusFactor += pt.radialSpeed * particleSpeedMult * scaledDt;
+      if (pt.radiusFactor > 0.44) {
+        pt.radiusFactor = 0.44;
+        pt.radialSpeed = -Math.abs(pt.radialSpeed) * 0.7;
+      } else if (pt.radiusFactor < 0.07) {
+        pt.radiusFactor = 0.07;
+        pt.radialSpeed = Math.abs(pt.radialSpeed) * 0.9;
+      }
+      pt.life += dt;
+    });
+    this.state.particles = this.state.particles.filter((pt) => pt.life < pt.maxLife);
 
     // Passive energy regeneration during play
     if (this.state.screen === "playing" && this.state.energy < 100) {
