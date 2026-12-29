@@ -8,6 +8,8 @@ function createInitialRings() {
     nodes: ring.nodes,
     angle: 0,
     angularVelocity: 0.25 * (idx % 2 === 0 ? 1 : -1),
+    plungerOffset: 0,
+    plungerVelocity: 0,
     lockedNodes: Array.from({ length: ring.nodes }, () => false),
   }));
 }
@@ -155,6 +157,15 @@ export class Game {
     if (!ring || this.state.energy < 8) return;
 
     this.state.energy = Math.max(0, this.state.energy - 8);
+    // Drive the magnetic plunger outward/inward
+    ring.plungerVelocity = 11.5;
+
+    // Subtle magnetic induction kick to adjacent rings
+    const prevRing = this.state.rings[ring.index - 1];
+    const nextRing = this.state.rings[ring.index + 1];
+    if (prevRing) prevRing.angularVelocity += 0.35;
+    if (nextRing) nextRing.angularVelocity -= 0.35;
+
     this.state.pulses.push({
       ringIndex: ring.index,
       radiusFactor: ring.radiusFactor,
@@ -295,6 +306,14 @@ export class Game {
       if (Math.abs(ring.angularVelocity) < Math.abs(minDrift)) {
         ring.angularVelocity += (minDrift - ring.angularVelocity) * Math.min(1, dt * 1.2);
       }
+
+      // Spring-back magnetic plunger stroke
+      const springForce = -42 * ring.plungerOffset;
+      const plungerDamp = -7.5 * ring.plungerVelocity;
+      ring.plungerVelocity += (springForce + plungerDamp) * dt;
+      ring.plungerOffset += ring.plungerVelocity * dt;
+      if (ring.plungerOffset < -0.35) ring.plungerOffset = -0.35;
+      if (ring.plungerOffset > 1.2) ring.plungerOffset = 1.2;
 
       ring.angle += ring.angularVelocity * scaledDt;
     });

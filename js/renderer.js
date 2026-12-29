@@ -235,9 +235,18 @@ export class Renderer {
         ctx.lineTo(nr * 0.45, nr * 0.5);
         ctx.stroke();
 
-        // Plunger core dot
+        // Plunger rod & core dot (pulse-driven radial stroke)
+        const strokePx = (ring.plungerOffset || 0) * 14;
+        if (Math.abs(strokePx) > 0.4) {
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(strokePx, 0);
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+        }
         ctx.beginPath();
-        ctx.arc(0, 0, isLocked ? 3.4 : 2.8, 0, Math.PI * 2);
+        ctx.arc(strokePx, 0, isLocked ? 3.4 : 2.8, 0, Math.PI * 2);
         ctx.fillStyle = isLocked ? "#ffffff" : accent;
         ctx.fill();
         ctx.restore();
