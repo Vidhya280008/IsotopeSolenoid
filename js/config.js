@@ -22,4 +22,22 @@ export const CONFIG = {
     HIGH: "HIGH-FRICTION",
     ZERO: "ZERO-FRICTION",
   },
+  frictionPhysics: {
+    HIGH: {
+      damping: 2.6,
+      torque: 3.4,
+      particleSpeedMult: 0.52,
+      energyRegen: 6.5,
+      scoreMult: 1.0,
+      minDrift: 0.14,
+    },
+    ZERO: {
+      damping: 0.12,
+      torque: 1.85,
+      particleSpeedMult: 1.45,
+      energyRegen: 3.5,
+      scoreMult: 1.5,
+      minDrift: 0.52,
+    },
+  },
 };

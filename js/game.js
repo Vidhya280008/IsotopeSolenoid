@@ -184,12 +184,14 @@ export class Game {
     });
 
     // Actuate the next unlocked pin-lock node on the active ring
+    const isHigh = this.state.frictionState === CONFIG.frictionStates.HIGH;
+    const physics = isHigh ? CONFIG.frictionPhysics.HIGH : CONFIG.frictionPhysics.ZERO;
     const nextNode = ring.lockedNodes.findIndex((locked) => !locked);
     if (nextNode !== -1) {
       ring.lockedNodes[nextNode] = true;
       this.state.locksCompleted += 1;
       this.state.combo = Math.min(8, this.state.combo + 1);
-      this.state.score += 100 * this.state.combo;
+      this.state.score += Math.round(100 * this.state.combo * physics.scoreMult);
 
       // Advance level when lock target is reached
       if (this.state.locksCompleted >= this.state.locksTotal) {
@@ -263,7 +265,27 @@ export class Game {
 
   toggleFriction() {
     const { HIGH, ZERO } = CONFIG.frictionStates;
-    this.state.frictionState = this.state.frictionState === HIGH ? ZERO : HIGH;
+    const enteringZero = this.state.frictionState === HIGH;
+    this.state.frictionState = enteringZero ? ZERO : HIGH;
+
+    // Friction-state transition impulse across rings and particles
+    this.state.rings.forEach((ring, idx) => {
+      if (enteringZero) {
+        ring.angularVelocity *= 1.35;
+      } else {
+        ring.angularVelocity *= 0.45;
+      }
+      if (idx === this.state.selectedRing) {
+        this.state.pulses.push({
+          ringIndex: idx,
+          radiusFactor: ring.radiusFactor,
+          life: 0,
+          maxLife: 0.45,
+          color: enteringZero ? CONFIG.colors.nodeZero : CONFIG.colors.nodeHigh,
+        });
+      }
+    });
+
     if (this.ui.settingFriction) {
       this.ui.settingFriction.value = this.state.frictionState;
     }
@@ -312,8 +334,9 @@ export class Game {
     this.state.elapsed += scaledDt;
 
     const isHigh = this.state.frictionState === CONFIG.frictionStates.HIGH;
-    const damping = isHigh ? 2.4 : 0.18;
-    const torque = isHigh ? 3.2 : 1.9;
+    const physics = isHigh ? CONFIG.frictionPhysics.HIGH : CONFIG.frictionPhysics.ZERO;
+    const damping = physics.damping;
+    const torque = physics.torque;
 
     // Update solenoid ring physics & player input
     this.state.rings.forEach((ring, idx) => {
@@ -330,7 +353,7 @@ export class Game {
       ring.angularVelocity *= Math.max(0, 1 - damping * dt);
 
       // Gentle magnetic drift so rings stay alive
-      const minDrift = (isHigh ? 0.15 : 0.45) * (idx % 2 === 0 ? 1 : -1);
+      const minDrift = physics.minDrift * (idx % 2 === 0 ? 1 : -1);
       if (Math.abs(ring.angularVelocity) < Math.abs(minDrift)) {
         ring.angularVelocity += (minDrift - ring.angularVelocity) * Math.min(1, dt * 1.2);
       }
@@ -370,7 +393,7 @@ export class Game {
       });
     }
 
-    const particleSpeedMult = isHigh ? 0.55 : 1.35;
+    const particleSpeedMult = physics.particleSpeedMult;
     let outerPressure = 0;
     this.state.particles.forEach((pt) => {
       pt.trail.push({ angle: pt.angle, radiusFactor: pt.radiusFactor });
@@ -412,9 +435,9 @@ export class Game {
       }
     }
 
-    // Passive energy regeneration during play
+    // Passive energy regeneration during play (faster in high-friction)
     if (this.state.screen === "playing" && this.state.energy < 100) {
-      this.state.energy = Math.min(100, this.state.energy + dt * 5);
+      this.state.energy = Math.min(100, this.state.energy + dt * physics.energyRegen);
     }
 
     this.fpsFrames += 1;
