@@ -84,6 +84,8 @@ export class Game {
       } else if (key === "q") {
         event.preventDefault();
         this.overchargeContainment();
+      } else if (key === "1" || key === "2" || key === "3") {
+        this.selectRing(Number(key) - 1);
       } else if (key === "r") {
         this.resetRun();
       }
@@ -91,6 +93,30 @@ export class Game {
 
     this.handleKeyUp = (event) => {
       this.keys.delete(event.key.toLowerCase());
+    };
+
+    this.handlePointerDown = (event) => {
+      if (this.state.screen !== "playing") return;
+      const rect = this.renderer.canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+      const baseRadius = Math.min(rect.width, rect.height);
+      const dist = Math.hypot(x - cx, y - cy) / Math.max(1, baseRadius);
+
+      let nearestIdx = this.state.selectedRing;
+      let minDelta = Infinity;
+      this.state.rings.forEach((ring, idx) => {
+        const delta = Math.abs(dist - ring.radiusFactor);
+        if (delta < minDelta) {
+          minDelta = delta;
+          nearestIdx = idx;
+        }
+      });
+
+      this.selectRing(nearestIdx);
+      this.pulseActiveRing();
     };
   }
 
@@ -100,6 +126,7 @@ export class Game {
     window.addEventListener("resize", this.handleResize);
     window.addEventListener("keydown", this.handleKeyDown);
     window.addEventListener("keyup", this.handleKeyUp);
+    this.renderer.canvas.addEventListener("pointerdown", this.handlePointerDown);
 
     this.bindUi();
     this.showScreen("menu");
@@ -292,6 +319,7 @@ export class Game {
     window.removeEventListener("resize", this.handleResize);
     window.removeEventListener("keydown", this.handleKeyDown);
     window.removeEventListener("keyup", this.handleKeyUp);
+    this.renderer.canvas.removeEventListener("pointerdown", this.handlePointerDown);
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
