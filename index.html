@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IsotopeSolenoid</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="hud">
+      <div class="hud-group">
+        <span class="label">PHASE</span>
+        <span id="hud-phase" class="value">02 — RENDER ENV</span>
+      </div>
+      <div class="hud-group">
+        <span class="label">FRICTION STATE</span>
+        <span id="hud-friction" class="value state-high">HIGH-FRICTION</span>
+      </div>
+      <div class="hud-group">
+        <span class="label">FPS</span>
+        <span id="hud-fps" class="value">--</span>
+      </div>
+    </header>
+
+    <main class="canvas-wrap">
+      <canvas id="game-canvas" aria-label="IsotopeSolenoid game canvas"></canvas>
+    </main>
+
+    <footer class="controls-bar">
+      <span><strong>F</strong> / <strong>Space</strong>: Toggle Friction State</span>
+      <span><strong>R</strong>: Reset Timer</span>
+    </footer>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
