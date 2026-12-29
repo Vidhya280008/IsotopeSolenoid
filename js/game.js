@@ -35,6 +35,7 @@ export class Game {
       locksCompleted: 0,
       locksTotal: 6,
       selectedRing: 0,
+      containment: 100,
       rings: createInitialRings(),
       pulses: [],
       particles: [],
@@ -140,6 +141,7 @@ export class Game {
     this.state.locksCompleted = 0;
     this.state.locksTotal = 6;
     this.state.selectedRing = 0;
+    this.state.containment = 100;
     this.state.rings = createInitialRings();
     this.state.pulses = [];
     this.state.particles = [];
@@ -209,6 +211,7 @@ export class Game {
     if (cleared > 0) {
       this.state.score += cleared * 20;
       this.state.energy = Math.min(100, this.state.energy + cleared * 2);
+      this.state.containment = Math.min(100, this.state.containment + cleared * 3);
     }
 
     this.updateHud();
@@ -343,15 +346,30 @@ export class Game {
     }
 
     const particleSpeedMult = isHigh ? 0.55 : 1.35;
+    let outerPressure = 0;
     this.state.particles.forEach((pt) => {
       pt.trail.push({ angle: pt.angle, radiusFactor: pt.radiusFactor });
       if (pt.trail.length > 8) pt.trail.shift();
 
-      pt.angle += pt.angularSpeed * particleSpeedMult * scaledDt;
+      // Magnetic circulation coupling with nearest containment ring
+      let nearest = this.state.rings[0];
+      let minDist = Infinity;
+      this.state.rings.forEach((ring) => {
+        const d = Math.abs(pt.radiusFactor - ring.radiusFactor);
+        if (d < minDist) {
+          minDist = d;
+          nearest = ring;
+        }
+      });
+
+      const coupling = nearest ? nearest.angularVelocity * 0.45 : 0;
+      pt.angle += (pt.angularSpeed * particleSpeedMult + coupling) * scaledDt;
       pt.radiusFactor += pt.radialSpeed * particleSpeedMult * scaledDt;
+
       if (pt.radiusFactor > 0.44) {
         pt.radiusFactor = 0.44;
         pt.radialSpeed = -Math.abs(pt.radialSpeed) * 0.7;
+        outerPressure += 1;
       } else if (pt.radiusFactor < 0.07) {
         pt.radiusFactor = 0.07;
         pt.radialSpeed = Math.abs(pt.radialSpeed) * 0.9;
@@ -359,6 +377,15 @@ export class Game {
       pt.life += dt;
     });
     this.state.particles = this.state.particles.filter((pt) => pt.life < pt.maxLife);
+
+    // Update containment integrity based on outer-wall pressure
+    if (this.state.screen === "playing") {
+      if (outerPressure > 0) {
+        this.state.containment = Math.max(0, this.state.containment - outerPressure * dt * 2.5);
+      } else {
+        this.state.containment = Math.min(100, this.state.containment + dt * 1.2);
+      }
+    }
 
     // Passive energy regeneration during play
     if (this.state.screen === "playing" && this.state.energy < 100) {

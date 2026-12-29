@@ -35,7 +35,7 @@ export class Renderer {
 
     // 2. Laboratory environment grid & sector lines
     this.drawGrid(isHigh ? CONFIG.colors.gridHigh : CONFIG.colors.gridZero);
-    this.drawLabChamber(cx, cy, baseRadius, accent, accentSoft);
+    this.drawLabChamber(cx, cy, baseRadius, accent, accentSoft, state.containment ?? 100);
 
     // 3. Expanding magnetic field wave
     const waveProgress = (state.elapsed * 0.45) % 1;
@@ -100,7 +100,7 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawLabChamber(cx, cy, baseRadius, accent, accentSoft) {
+  drawLabChamber(cx, cy, baseRadius, accent, accentSoft, containment = 100) {
     const { ctx } = this;
     const outerWall = baseRadius * 0.46;
 
@@ -122,6 +122,17 @@ export class Renderer {
     ctx.strokeStyle = accentSoft;
     ctx.lineWidth = 3;
     ctx.stroke();
+
+    // Containment integrity arc along outer cyclotron wall
+    const ratio = Math.max(0, Math.min(1, containment / 100));
+    const startAngle = -Math.PI / 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerWall + 10, startAngle, startAngle + Math.PI * 2 * ratio);
+    ctx.strokeStyle = ratio < 0.4 ? "#ef4444" : accent;
+    ctx.globalAlpha = 0.72;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
 
     // Calibration bulkhead tick marks around the chamber wall
     const ticks = 48;
