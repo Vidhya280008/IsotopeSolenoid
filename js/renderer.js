@@ -53,9 +53,12 @@ export class Renderer {
     this.drawCore(cx, cy, baseRadius, state.elapsed, isHigh, accent);
 
     // 5. Dual-rail containment rings & coil-wrapped solenoid units
-    this.drawContainmentRings(cx, cy, baseRadius, state.elapsed, isHigh, accent);
+    this.drawContainmentRings(cx, cy, baseRadius, state, isHigh, accent);
 
-    // 6. Laboratory viewport corner brackets
+    // 6. Expanding magnetic plunger pulse waves
+    this.drawPulses(cx, cy, baseRadius, state.pulses || []);
+
+    // 7. Laboratory viewport corner brackets
     this.drawCornerBrackets(accentSoft);
   }
 
@@ -166,54 +169,61 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawContainmentRings(cx, cy, baseRadius, elapsed, isHigh, accent) {
+  drawContainmentRings(cx, cy, baseRadius, state, isHigh, accent) {
     const { ctx } = this;
     const ringColor = isHigh ? CONFIG.colors.ringHigh : CONFIG.colors.ringZero;
-    const speedMult = isHigh ? 0.22 : 0.65;
+    const rings = state.rings || CONFIG.containmentRings;
 
-    CONFIG.containmentRings.forEach((ring, ringIdx) => {
+    rings.forEach((ring, ringIdx) => {
       const r = baseRadius * ring.radiusFactor;
+      const isSelected = state.screen === "playing" && ringIdx === state.selectedRing;
 
       // Dual-rail containment track
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, r - 4, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(124, 58, 237, 0.28)";
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = isSelected ? "rgba(255, 255, 255, 0.35)" : "rgba(124, 58, 237, 0.28)";
+      ctx.lineWidth = isSelected ? 1.5 : 1;
       ctx.stroke();
 
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.lineWidth = 1.8;
-      ctx.setLineDash(isHigh ? [7, 6] : []);
-      ctx.strokeStyle = ringColor;
+      ctx.lineWidth = isSelected ? 3 : 1.8;
+      ctx.setLineDash(isHigh && !isSelected ? [7, 6] : []);
+      ctx.strokeStyle = isSelected ? "#ffffff" : ringColor;
+      if (isSelected) {
+        ctx.shadowColor = accent;
+        ctx.shadowBlur = 14;
+      }
       ctx.stroke();
       ctx.restore();
 
-      const direction = ringIdx % 2 === 0 ? 1 : -1;
-      const baseAngle = elapsed * speedMult * direction;
+      const baseAngle = typeof ring.angle === "number"
+        ? ring.angle
+        : state.elapsed * (isHigh ? 0.22 : 0.65) * (ringIdx % 2 === 0 ? 1 : -1);
 
       for (let i = 0; i < ring.nodes; i += 1) {
         const angle = baseAngle + (i * Math.PI * 2) / ring.nodes;
         const nx = cx + Math.cos(angle) * r;
         const ny = cy + Math.sin(angle) * r;
+        const isLocked = Array.isArray(ring.lockedNodes) && ring.lockedNodes[i];
 
         ctx.save();
         ctx.translate(nx, ny);
         ctx.rotate(angle);
 
         // Solenoid outer coil housing
-        const nr = CONFIG.solenoidNodeRadius;
+        const nr = CONFIG.solenoidNodeRadius + (isSelected ? 1.5 : 0);
         ctx.beginPath();
         ctx.arc(0, 0, nr, 0, Math.PI * 2);
-        ctx.fillStyle = CONFIG.colors.nodeFill;
+        ctx.fillStyle = isLocked ? accent : CONFIG.colors.nodeFill;
         ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = accent;
+        ctx.lineWidth = isSelected ? 2.4 : 2;
+        ctx.strokeStyle = isLocked ? "#ffffff" : accent;
         ctx.stroke();
 
         // Inner coil bands
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+        ctx.strokeStyle = isLocked ? "#050814" : "rgba(255, 255, 255, 0.55)";
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.moveTo(-nr * 0.45, -nr * 0.5);
@@ -224,11 +234,27 @@ export class Renderer {
 
         // Plunger core dot
         ctx.beginPath();
-        ctx.arc(0, 0, 2.8, 0, Math.PI * 2);
-        ctx.fillStyle = accent;
+        ctx.arc(0, 0, isLocked ? 3.4 : 2.8, 0, Math.PI * 2);
+        ctx.fillStyle = isLocked ? "#ffffff" : accent;
         ctx.fill();
         ctx.restore();
       }
+    });
+  }
+
+  drawPulses(cx, cy, baseRadius, pulses) {
+    const { ctx } = this;
+    pulses.forEach((p) => {
+      const t = p.life / p.maxLife;
+      const r = baseRadius * (p.radiusFactor + t * 0.06);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = p.color;
+      ctx.globalAlpha = Math.max(0, 1 - t);
+      ctx.lineWidth = 4 * (1 - t) + 1;
+      ctx.stroke();
+      ctx.restore();
     });
   }
 

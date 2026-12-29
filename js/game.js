@@ -1,12 +1,24 @@
 import { CONFIG } from "./config.js";
 import { Renderer } from "./renderer.js";
 
+function createInitialRings() {
+  return CONFIG.containmentRings.map((ring, idx) => ({
+    index: idx,
+    radiusFactor: ring.radiusFactor,
+    nodes: ring.nodes,
+    angle: 0,
+    angularVelocity: 0.25 * (idx % 2 === 0 ? 1 : -1),
+    lockedNodes: Array.from({ length: ring.nodes }, () => false),
+  }));
+}
+
 export class Game {
   constructor(canvas, hudElements, uiElements = {}) {
     this.renderer = new Renderer(canvas);
     this.hud = hudElements;
     this.ui = uiElements;
 
+    this.keys = new Set();
     this.state = {
       running: false,
       screen: "menu", // "menu" | "playing" | "settings"
@@ -20,6 +32,9 @@ export class Game {
       level: 1,
       locksCompleted: 0,
       locksTotal: 6,
+      selectedRing: 0,
+      rings: createInitialRings(),
+      pulses: [],
       fps: 0,
     };
 
@@ -31,9 +46,7 @@ export class Game {
     this.handleResize = () => this.renderer.resize();
     this.handleKeyDown = (event) => {
       if (event.key === "Escape") {
-        if (this.state.screen === "settings") {
-          this.showScreen("menu");
-        } else if (this.state.screen === "playing") {
+        if (this.state.screen === "settings" || this.state.screen === "playing") {
           this.showScreen("menu");
         }
         return;
@@ -42,12 +55,27 @@ export class Game {
       if (this.state.screen !== "playing") return;
 
       const key = event.key.toLowerCase();
+      this.keys.add(key);
+
       if (key === "f" || event.code === "Space") {
         event.preventDefault();
         this.toggleFriction();
+      } else if (key === "arrowup" || key === "w") {
+        event.preventDefault();
+        this.selectRing(this.state.selectedRing - 1);
+      } else if (key === "arrowdown" || key === "s") {
+        event.preventDefault();
+        this.selectRing(this.state.selectedRing + 1);
+      } else if (key === "e" || key === "enter") {
+        event.preventDefault();
+        this.pulseActiveRing();
       } else if (key === "r") {
-        this.state.elapsed = 0;
+        this.resetRun();
       }
+    };
+
+    this.handleKeyUp = (event) => {
+      this.keys.delete(event.key.toLowerCase());
     };
   }
 
@@ -56,6 +84,7 @@ export class Game {
     this.state.running = true;
     window.addEventListener("resize", this.handleResize);
     window.addEventListener("keydown", this.handleKeyDown);
+    window.addEventListener("keyup", this.handleKeyUp);
 
     this.bindUi();
     this.showScreen("menu");
@@ -67,7 +96,7 @@ export class Game {
   bindUi() {
     if (this.ui.btnPlay) {
       this.ui.btnPlay.addEventListener("click", () => {
-        this.state.elapsed = 0;
+        this.resetRun();
         this.showScreen("playing");
       });
     }
@@ -98,6 +127,67 @@ export class Game {
     }
   }
 
+  resetRun() {
+    this.state.elapsed = 0;
+    this.state.score = 0;
+    this.state.combo = 1;
+    this.state.energy = 100;
+    this.state.level = 1;
+    this.state.locksCompleted = 0;
+    this.state.locksTotal = 6;
+    this.state.selectedRing = 0;
+    this.state.rings = createInitialRings();
+    this.state.pulses = [];
+    this.updateHud();
+  }
+
+  selectRing(nextIndex) {
+    const count = this.state.rings.length;
+    this.state.selectedRing = ((nextIndex % count) + count) % count;
+  }
+
+  pulseActiveRing() {
+    const ring = this.state.rings[this.state.selectedRing];
+    if (!ring || this.state.energy < 8) return;
+
+    this.state.energy = Math.max(0, this.state.energy - 8);
+    this.state.pulses.push({
+      ringIndex: ring.index,
+      radiusFactor: ring.radiusFactor,
+      life: 0,
+      maxLife: 0.55,
+      color: this.state.frictionState === CONFIG.frictionStates.HIGH
+        ? CONFIG.colors.nodeHigh
+        : CONFIG.colors.nodeZero,
+    });
+
+    // Actuate the next unlocked pin-lock node on the active ring
+    const nextNode = ring.lockedNodes.findIndex((locked) => !locked);
+    if (nextNode !== -1) {
+      ring.lockedNodes[nextNode] = true;
+      this.state.locksCompleted += 1;
+      this.state.combo = Math.min(8, this.state.combo + 1);
+      this.state.score += 100 * this.state.combo;
+
+      // Advance level when lock target is reached
+      if (this.state.locksCompleted >= this.state.locksTotal) {
+        this.state.level += 1;
+        this.state.locksCompleted = 0;
+        this.state.locksTotal = Math.min(18, 6 + (this.state.level - 1) * 3);
+        this.state.energy = Math.min(100, this.state.energy + 35);
+        this.state.rings.forEach((r) => {
+          r.lockedNodes.fill(false);
+        });
+      }
+    } else {
+      // Bonus pulse recharge if ring is already fully actuated
+      this.state.score += 25;
+      this.state.energy = Math.min(100, this.state.energy + 4);
+    }
+
+    this.updateHud();
+  }
+
   showScreen(screen) {
     this.state.screen = screen;
     if (this.ui.mainMenu) {
@@ -113,6 +203,7 @@ export class Game {
     this.state.running = false;
     window.removeEventListener("resize", this.handleResize);
     window.removeEventListener("keydown", this.handleKeyDown);
+    window.removeEventListener("keyup", this.handleKeyUp);
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -163,7 +254,46 @@ export class Game {
 
   update(dt) {
     const motionScale = this.state.reducedMotion ? 0.25 : 1;
-    this.state.elapsed += dt * motionScale;
+    const scaledDt = dt * motionScale;
+    this.state.elapsed += scaledDt;
+
+    const isHigh = this.state.frictionState === CONFIG.frictionStates.HIGH;
+    const damping = isHigh ? 2.4 : 0.18;
+    const torque = isHigh ? 3.2 : 1.9;
+
+    // Update solenoid ring physics & player input
+    this.state.rings.forEach((ring, idx) => {
+      if (this.state.screen === "playing" && idx === this.state.selectedRing) {
+        if (this.keys.has("arrowleft") || this.keys.has("a")) {
+          ring.angularVelocity -= torque * dt;
+        }
+        if (this.keys.has("arrowright") || this.keys.has("d")) {
+          ring.angularVelocity += torque * dt;
+        }
+      }
+
+      // Apply friction-state damping
+      ring.angularVelocity *= Math.max(0, 1 - damping * dt);
+
+      // Gentle magnetic drift so rings stay alive
+      const minDrift = (isHigh ? 0.15 : 0.45) * (idx % 2 === 0 ? 1 : -1);
+      if (Math.abs(ring.angularVelocity) < Math.abs(minDrift)) {
+        ring.angularVelocity += (minDrift - ring.angularVelocity) * Math.min(1, dt * 1.2);
+      }
+
+      ring.angle += ring.angularVelocity * scaledDt;
+    });
+
+    // Update magnetic pulse waves
+    this.state.pulses.forEach((p) => {
+      p.life += dt;
+    });
+    this.state.pulses = this.state.pulses.filter((p) => p.life < p.maxLife);
+
+    // Passive energy regeneration during play
+    if (this.state.screen === "playing" && this.state.energy < 100) {
+      this.state.energy = Math.min(100, this.state.energy + dt * 5);
+    }
 
     this.fpsFrames += 1;
     this.fpsTimer += dt;
