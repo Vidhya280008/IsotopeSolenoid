@@ -180,6 +180,15 @@ export class Game {
     if (this.ui.btnPauseMenu) {
       this.ui.btnPauseMenu.addEventListener("click", () => this.showScreen("menu"));
     }
+    if (this.ui.btnRestart) {
+      this.ui.btnRestart.addEventListener("click", () => {
+        this.resetRun();
+        this.showScreen("playing");
+      });
+    }
+    if (this.ui.btnEndMenu) {
+      this.ui.btnEndMenu.addEventListener("click", () => this.showScreen("menu"));
+    }
     if (this.ui.settingFriction) {
       this.ui.settingFriction.value = this.state.frictionState;
       this.ui.settingFriction.addEventListener("change", (e) => {
@@ -299,6 +308,11 @@ export class Game {
       // Advance level when lock target is reached
       if (this.state.locksCompleted >= this.state.locksTotal) {
         this.addScore(500 * this.state.level);
+        if (this.state.level >= CONFIG.levels.length) {
+          this.audio.playLevelUp();
+          this.finishRun(true);
+          return;
+        }
         this.state.level += 1;
         this.state.locksCompleted = 0;
         const nextLevelCfg = this.getCurrentLevelConfig();
@@ -359,6 +373,20 @@ export class Game {
     this.updateHud();
   }
 
+  finishRun(victory) {
+    if (this.ui.endTitle) {
+      this.ui.endTitle.textContent = victory ? "CONTAINMENT STABILIZED" : "CONTAINMENT BREACHED";
+    }
+    if (this.ui.endSubtitle) {
+      const s = String(this.state.score).padStart(6, "0");
+      const b = String(this.state.bestScore).padStart(6, "0");
+      this.ui.endSubtitle.textContent = victory
+        ? `Victory! Final Score: ${s} · Best: ${b}`
+        : `Final Score: ${s} · Best: ${b}`;
+    }
+    this.showScreen(victory ? "victory" : "gameover");
+  }
+
   showScreen(screen) {
     this.state.screen = screen;
     if (this.ui.mainMenu) {
@@ -369,6 +397,9 @@ export class Game {
     }
     if (this.ui.pauseMenu) {
       this.ui.pauseMenu.classList.toggle("hidden", screen !== "paused");
+    }
+    if (this.ui.endScreen) {
+      this.ui.endScreen.classList.toggle("hidden", screen !== "gameover" && screen !== "victory");
     }
     this.updateHud();
   }
@@ -575,6 +606,10 @@ export class Game {
         this.state.containment = Math.max(0, this.state.containment - outerPressure * dt * 2.5);
       } else {
         this.state.containment = Math.min(100, this.state.containment + dt * 1.2);
+      }
+      if (this.state.containment <= 0) {
+        this.finishRun(false);
+        return;
       }
     }
 
