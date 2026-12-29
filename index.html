@@ -27,7 +27,7 @@
       <div class="hud-stats">
         <div class="hud-group">
           <span class="label">PHASE</span>
-          <span id="hud-phase" class="value">19 — ANIMATIONS</span>
+          <span id="hud-phase" class="value">20 — PAUSE & SETTINGS</span>
         </div>
         <div class="hud-group">
           <span class="label">FRICTION</span>
@@ -125,8 +125,25 @@
             <input id="setting-motion" type="checkbox" />
           </label>
 
+          <label class="setting-row">
+            <span>Show Background Grid</span>
+            <input id="setting-grid" type="checkbox" checked />
+          </label>
+
           <div class="menu-actions">
             <button id="btn-settings-close" class="btn btn-primary" type="button">DONE</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="pause-menu" class="menu-overlay hidden" aria-label="Paused">
+        <div class="menu-card settings-card">
+          <h2 class="settings-title">PAUSED</h2>
+          <div class="menu-actions">
+            <button id="btn-resume" class="btn btn-primary" type="button">RESUME</button>
+            <button id="btn-pause-settings" class="btn btn-secondary" type="button">SETTINGS</button>
+            <button id="btn-pause-menu" class="btn btn-secondary" type="button">MAIN MENU</button>
           </div>
         </div>
       </section>

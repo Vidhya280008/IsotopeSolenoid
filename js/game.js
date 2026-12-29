@@ -35,6 +35,8 @@ export class Game {
       frictionState: CONFIG.frictionStates.HIGH,
       sfxEnabled: true,
       reducedMotion: false,
+      showGrid: true,
+      previousScreen: "menu",
       score: 0,
       combo: 1,
       energy: 100,
@@ -60,9 +62,19 @@ export class Game {
     this.handleResize = () => this.renderer.resize();
     this.handleKeyDown = (event) => {
       if (event.key === "Escape") {
-        if (this.state.screen === "settings" || this.state.screen === "playing") {
-          this.showScreen("menu");
+        if (this.state.screen === "settings") {
+          this.showScreen(this.state.previousScreen || "menu");
+        } else if (this.state.screen === "playing") {
+          this.showScreen("paused");
+        } else if (this.state.screen === "paused") {
+          this.showScreen("playing");
         }
+        return;
+      }
+
+      if (event.key.toLowerCase() === "p" && (this.state.screen === "playing" || this.state.screen === "paused")) {
+        event.preventDefault();
+        this.showScreen(this.state.screen === "playing" ? "paused" : "playing");
         return;
       }
 
@@ -145,10 +157,27 @@ export class Game {
       });
     }
     if (this.ui.btnSettings) {
-      this.ui.btnSettings.addEventListener("click", () => this.showScreen("settings"));
+      this.ui.btnSettings.addEventListener("click", () => {
+        this.state.previousScreen = "menu";
+        this.showScreen("settings");
+      });
     }
     if (this.ui.btnSettingsClose) {
-      this.ui.btnSettingsClose.addEventListener("click", () => this.showScreen("menu"));
+      this.ui.btnSettingsClose.addEventListener("click", () => {
+        this.showScreen(this.state.previousScreen || "menu");
+      });
+    }
+    if (this.ui.btnResume) {
+      this.ui.btnResume.addEventListener("click", () => this.showScreen("playing"));
+    }
+    if (this.ui.btnPauseSettings) {
+      this.ui.btnPauseSettings.addEventListener("click", () => {
+        this.state.previousScreen = "paused";
+        this.showScreen("settings");
+      });
+    }
+    if (this.ui.btnPauseMenu) {
+      this.ui.btnPauseMenu.addEventListener("click", () => this.showScreen("menu"));
     }
     if (this.ui.settingFriction) {
       this.ui.settingFriction.value = this.state.frictionState;
@@ -168,6 +197,12 @@ export class Game {
       this.ui.settingMotion.checked = this.state.reducedMotion;
       this.ui.settingMotion.addEventListener("change", (e) => {
         this.state.reducedMotion = e.target.checked;
+      });
+    }
+    if (this.ui.settingGrid) {
+      this.ui.settingGrid.checked = this.state.showGrid;
+      this.ui.settingGrid.addEventListener("change", (e) => {
+        this.state.showGrid = e.target.checked;
       });
     }
   }
@@ -318,6 +353,9 @@ export class Game {
     if (this.ui.settingsPanel) {
       this.ui.settingsPanel.classList.toggle("hidden", screen !== "settings");
     }
+    if (this.ui.pauseMenu) {
+      this.ui.pauseMenu.classList.toggle("hidden", screen !== "paused");
+    }
     this.updateHud();
   }
 
@@ -407,6 +445,9 @@ export class Game {
   }
 
   update(dt) {
+    if (this.state.screen === "paused") {
+      return;
+    }
     const motionScale = this.state.reducedMotion ? 0.25 : 1;
     const scaledDt = dt * motionScale;
     this.state.elapsed += scaledDt;

@@ -22,12 +22,17 @@ function init() {
   const uiElements = {
     mainMenu: document.getElementById("main-menu"),
     settingsPanel: document.getElementById("settings-panel"),
+    pauseMenu: document.getElementById("pause-menu"),
     btnPlay: document.getElementById("btn-play"),
     btnSettings: document.getElementById("btn-settings"),
     btnSettingsClose: document.getElementById("btn-settings-close"),
+    btnResume: document.getElementById("btn-resume"),
+    btnPauseSettings: document.getElementById("btn-pause-settings"),
+    btnPauseMenu: document.getElementById("btn-pause-menu"),
     settingFriction: document.getElementById("setting-friction"),
     settingSfx: document.getElementById("setting-sfx"),
     settingMotion: document.getElementById("setting-motion"),
+    settingGrid: document.getElementById("setting-grid"),
   };
 
   const game = new Game(canvas, hudElements, uiElements);

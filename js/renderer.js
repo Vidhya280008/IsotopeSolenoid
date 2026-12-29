@@ -34,7 +34,9 @@ export class Renderer {
     this.drawBackground(cx, cy, baseRadius, isHigh);
 
     // 2. Laboratory environment grid & sector lines
-    this.drawGrid(isHigh ? CONFIG.colors.gridHigh : CONFIG.colors.gridZero);
+    if (state.showGrid !== false) {
+      this.drawGrid(isHigh ? CONFIG.colors.gridHigh : CONFIG.colors.gridZero);
+    }
     this.drawLabChamber(cx, cy, baseRadius, accent, accentSoft, state.containment ?? 100);
 
     // 3. Expanding magnetic field wave
