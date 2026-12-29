@@ -10,6 +10,7 @@ function init() {
     friction: document.getElementById("hud-friction"),
     fps: document.getElementById("hud-fps"),
     score: document.getElementById("dash-score"),
+    bestScore: document.getElementById("dash-best"),
     combo: document.getElementById("dash-combo"),
     energyText: document.getElementById("dash-energy-text"),
     energyBar: document.getElementById("dash-energy-bar"),

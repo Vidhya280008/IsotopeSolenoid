@@ -38,6 +38,7 @@ export class Game {
       showGrid: true,
       previousScreen: "menu",
       score: 0,
+      bestScore: Number(localStorage.getItem("isotopeSolenoid.bestScore") || 0),
       combo: 1,
       energy: 100,
       isotopes: 0,
@@ -246,6 +247,18 @@ export class Game {
     return CONFIG.levels[idx];
   }
 
+  addScore(points) {
+    this.state.score += Math.max(0, Math.round(points));
+    if (this.state.score > this.state.bestScore) {
+      this.state.bestScore = this.state.score;
+      try {
+        localStorage.setItem("isotopeSolenoid.bestScore", String(this.state.bestScore));
+      } catch {
+        // Ignore storage errors in restricted environments
+      }
+    }
+  }
+
   pulseActiveRing() {
     const ring = this.state.rings[this.state.selectedRing];
     const levelCfg = this.getCurrentLevelConfig();
@@ -281,10 +294,11 @@ export class Game {
       ring.lockedNodes[nextNode] = true;
       this.state.locksCompleted += 1;
       this.state.combo = Math.min(8, this.state.combo + 1);
-      this.state.score += Math.round(100 * this.state.combo * physics.scoreMult);
+      this.addScore(100 * this.state.combo * physics.scoreMult);
 
       // Advance level when lock target is reached
       if (this.state.locksCompleted >= this.state.locksTotal) {
+        this.addScore(500 * this.state.level);
         this.state.level += 1;
         this.state.locksCompleted = 0;
         const nextLevelCfg = this.getCurrentLevelConfig();
@@ -418,6 +432,9 @@ export class Game {
     }
     if (this.hud.score) {
       this.hud.score.textContent = String(this.state.score).padStart(6, "0");
+    }
+    if (this.hud.bestScore) {
+      this.hud.bestScore.textContent = String(this.state.bestScore).padStart(6, "0");
     }
     if (this.hud.combo) {
       this.hud.combo.textContent = `x${this.state.combo}`;
